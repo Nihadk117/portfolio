@@ -118,3 +118,18 @@ async def test_provider_usage(monkeypatch, caplog):
     row = json.loads(caplog.records[-1].message)
     assert sum(row["cost_details"].values()) == pytest.approx(0.00042)
     assert "private" not in caplog.text
+
+
+@pytest.mark.parametrize("final,outcome", [("login-page", "answered"), ("skills", "fallback")])
+async def test_fenced_model_json_keeps_citation_validation(final, outcome):
+    class FencedModel(FakeModel):
+        async def complete(self, *args, **kwargs):
+            message = await super().complete(*args, **kwargs)
+            if message.get("content"):
+                message["content"] = "```json\n" + message["content"] + "\n```"
+            return message
+
+    result, calls, tools = await run_turn(
+        FencedModel(final), FakeTools(), [{}], "What is it?", [], ""
+    )
+    assert (calls, tools, result["outcome"]) == (2, 1, outcome)

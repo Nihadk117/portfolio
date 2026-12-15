@@ -21,7 +21,8 @@ specific section. Speak about Nihad in the third person and state supported fact
 Keep source attribution in the citation field unless the recruiter asks where a fact came from.
 Do not infer job titles, employment dates, individual ownership or metrics.
 If a fact is missing, say so. Final response must be JSON with answer (plain concise text)
-and sources (an array of IDs from this turn's tool results). Include evidence for every factual
+and sources (an array of IDs from this turn's tool results). Return the JSON object directly
+without Markdown code fences. Include evidence for every factual
 answer. For clarification or an unsupported question, sources may be empty."""
 PROMPT_ID = hashlib.sha256(PROMPT.encode()).hexdigest()[:16]
 LIST_PATTERNS = [re.compile(p) for p in json.loads((ROOT / "content/project-list-intent.json").read_text())]
@@ -148,7 +149,12 @@ def create_graph(provider, session, schemas, project="", synthetic=False):
                 update["result"] = fallback(s["evidence"])
             return update
         try:
-            answer = Answer.model_validate_json(msg["content"])
+            content = msg["content"]
+            if isinstance(content, str):
+                fenced = re.fullmatch(r"```(?:json)?\s*\n?(.*?)\n?```", content.strip(), re.I | re.S)
+                if fenced:
+                    content = fenced.group(1)
+            answer = Answer.model_validate_json(content)
             if not set(answer.sources).issubset(s["evidence"]):
                 raise ValueError("unsupported citation")
             if not answer.sources and "?" not in answer.answer:
