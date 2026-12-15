@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     env:
       PUBLIC_CHAT_API_URL: ${{ vars.PUBLIC_CHAT_API_URL }}
@@ -25,7 +26,9 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - name: Install headless Chromium
+        timeout-minutes: 5
+        run: npx playwright install chromium --only-shell
       - run: npm run test:browser
       - run: uv sync --frozen
       - run: uv run python -m assistant_app.retrieval
