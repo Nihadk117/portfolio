@@ -184,7 +184,7 @@ async def chat(q: Question, request: Request):
             async with gate:
                 try:
                     local = os.getenv("PORTFOLIO_LOCAL_LLM") == "1"
-                    async with asyncio.timeout(85 if local else 30):
+                    async with asyncio.timeout(85 if local else 75):
                         result, calls, tools = await run_turn(
                             app.state.provider,
                             app.state.session,

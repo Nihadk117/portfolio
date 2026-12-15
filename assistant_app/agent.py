@@ -80,6 +80,8 @@ class Provider:
             "temperature": 0.1,
             "max_tokens": 180 if local else 800,
         }
+        if not local:
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
         if tools:
             payload["tools"] = tools
         if local:
@@ -98,6 +100,7 @@ class Provider:
             temperature=0.1,
             max_tokens=payload["max_tokens"],
             retry=0,
+            thinking_enabled=False if not local else None,
         ) as span:
             if synthetic:
                 span["input"] = messages.copy()
@@ -105,7 +108,7 @@ class Provider:
                 "http://127.0.0.1:8089/v1/chat/completions" if local else
                 f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID']}/ai/v1/chat/completions",
                 headers={} if local else {"Authorization": "Bearer " + os.environ["CF_API_TOKEN"]},
-                timeout=80 if local else 20,
+                timeout=80 if local else 45,
                 json=payload,
             )
             span["http_status"] = response.status_code
