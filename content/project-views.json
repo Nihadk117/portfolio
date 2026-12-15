@@ -1,0 +1,14 @@
+{
+  "featured": [
+    "portfolio-agent",
+    "repo-vk-automobiles"
+  ],
+  "contributions": {
+    "portfolio-agent": "Built the recruiter assistant for this portfolio.",
+    "responsive-demo": "Built a responsive TinkerHub page.",
+    "login-page": "Designed a TinkerHub login page.",
+    "experience-tcs": "Develops the Jazeera Airways support chatbot and integrates in-chat payments at TCS."
+  },
+  "featuredPattern": "\\b(?:featured|best|top|selected|highlighted) (?:engineering )?(?:projects?|work)\\b|^what (?:has|did) (?:nihad|he|this guy|you) (?:build|built|make|made|create|created)$",
+  "contributionPattern": "^(?:(?:show|list|describe)(?: me)? (?:all )?(?:his|nihad's|nihad?s|documented|personal) contributions|(?:what|which) (?:projects? .*worked on|.*(?:nihad|he) (?:personally (?:built|build|develop|create)|contribut(?:e|ed)(?: to)?|worked on))|what (?:are|were) (?:his|nihad's) (?:documented |personal )?contributions)$"
+}

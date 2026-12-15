@@ -1,0 +1,64 @@
+name: Portfolio checks and release
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC_CHAT_API_URL: ${{ vars.PUBLIC_CHAT_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: uv sync --frozen
+      - run: uv run python -m assistant_app.retrieval
+      - run: uv run python -m pytest -q
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist
+  backend:
+    needs: test
+    if: github.ref == 'refs/heads/main' && vars.HF_SPACE_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: uv sync --frozen --no-dev
+      - run: uv run python ops/deploy.py
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
+          PUBLIC_CHAT_API_URL: ${{ vars.PUBLIC_CHAT_API_URL }}
+          RELEASE_SHA: ${{ github.sha }}
+  pages:
+    needs: [test, backend]
+    if: always() && github.ref == 'refs/heads/main' && needs.test.result == 'success' && (needs.backend.result == 'success' || needs.backend.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
+

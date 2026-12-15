@@ -1,0 +1,24 @@
+name: Sync portfolio evidence
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-knowledge-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment: portfolio-knowledge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: uv sync --frozen --no-dev
+      - run: uv run python -m assistant_app.retrieval
+      - run: uv run python -m ops.sync_github
+        env:
+          DATABASE_URL: ${{ secrets.PORTFOLIO_SYNC_DATABASE_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+

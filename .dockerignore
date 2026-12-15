@@ -1,0 +1,8 @@
+*
+!assistant_app/
+!assistant_app/**/*
+!content/
+!content/**/*
+!uv.lock
+!pyproject.toml
+

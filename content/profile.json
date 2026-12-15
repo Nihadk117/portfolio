@@ -1,0 +1,179 @@
+[
+  {
+    "id": "profile",
+    "title": "About me",
+    "text": "I’m a full-stack developer at Tata Consultancy Services, based in Kozhikode, Kerala. I specialize in backend engineering and conversational AI. On the Jazeera Airways project, I develop the airline support chatbot and integrate payments into the conversation. I use Python, LangChain and large language models to build those workflows. I’m interested in AI/ML engineering roles.",
+    "url": "https://www.linkedin.com/in/nihad117/",
+    "section": "profile"
+  },
+  {
+    "id": "education",
+    "title": "Education",
+    "text": "BTech in Computer Science, 2020–2024. MES College of Engineering, Kuttippuram · APJ Abdul Kalam Technological University.\n\nHigh school diploma, 2018–2020. Rahmania HSS, Kozhikode.",
+    "url": "https://www.linkedin.com/in/nihad117/",
+    "section": "profile"
+  },
+  {
+    "id": "skills",
+    "title": "Skills",
+    "text": "Backend and web development: Python, FastAPI, Django, Next.js and JavaScript.\n\nAI engineering: large language models (LLMs), retrieval-augmented generation (RAG), LangChain, LangGraph, CrewAI and Model Context Protocol (MCP).\n\nDelivery: version control and continuous integration with GitHub Actions.",
+    "url": "https://www.linkedin.com/in/nihad117/",
+    "section": "profile"
+  },
+  {
+    "id": "experience-tcs",
+    "title": "Software Developer · Tata Consultancy Services",
+    "text": "May 2024–present · Chennai, Tamil Nadu\n\nI develop the chatbot and integrate in-chat payments for Jazeera Airways, Kuwait. I work with Python, LangChain and large language models on a team of more than 40 people building a support system for bookings, payments and airline operations.",
+    "section": "profile",
+    "url": "https://www.linkedin.com/in/nihad117/"
+  },
+  {
+    "id": "contact",
+    "title": "Contact",
+    "text": "Email: nihadk117@gmail.com. GitHub: github.com/Nihadk117.",
+    "section": "profile"
+  },
+  {
+    "id": "portfolio-agent",
+    "title": "Recruiter research assistant",
+    "text": "A Python chatbot that answers recruiter questions about my work and links to the evidence. It queries PostgreSQL for complete project lists and uses hybrid search with pgvector for technical questions. LangGraph coordinates the workflow and MCP exposes the search tools. The local version uses Qwen. The hosted configuration supports Gemma 4.",
+    "section": "project",
+    "label": "Applied AI",
+    "link": "https://github.com/Nihadk117/portfolio",
+    "repo": "portfolio",
+    "repoUrl": "https://github.com/Nihadk117/portfolio",
+    "fork": false
+  },
+  {
+    "id": "responsive-demo",
+    "title": "Responsive web design",
+    "text": "I built a responsive web page for TinkerHub using HTML, CSS and Bootstrap.",
+    "section": "project",
+    "label": "Web development",
+    "link": "https://nihadk117.github.io/sample2/",
+    "repo": "sample2",
+    "repoUrl": "https://github.com/Nihadk117/sample2",
+    "fork": false
+  },
+  {
+    "id": "login-page",
+    "title": "TinkerHub login page",
+    "text": "I designed a login page for TinkerHub using HTML and CSS.",
+    "section": "project",
+    "label": "Interface design",
+    "link": "https://nihadk117.github.io/login-TH/",
+    "repo": "login-TH",
+    "repoUrl": "https://github.com/Nihadk117/login-TH",
+    "fork": false
+  },
+  {
+    "id": "repo-add-contacts",
+    "title": "Add-Contacts",
+    "text": "Contact-entry project written primarily in JavaScript.",
+    "section": "repository",
+    "label": "JavaScript",
+    "repo": "Add-Contacts",
+    "repoUrl": "https://github.com/Nihadk117/Add-Contacts",
+    "fork": false
+  },
+  {
+    "id": "repo-bmi-calculator",
+    "title": "BMI-Calculator",
+    "text": "Body mass index calculator written primarily in JavaScript.",
+    "section": "repository",
+    "label": "JavaScript",
+    "repo": "BMI-Calculator",
+    "repoUrl": "https://github.com/Nihadk117/BMI-Calculator",
+    "fork": false
+  },
+  {
+    "id": "repo-dashboard-admin",
+    "title": "Dashboard-admin",
+    "text": "HTML admin dashboard.",
+    "section": "repository",
+    "label": "HTML",
+    "repo": "Dashboard-admin",
+    "repoUrl": "https://github.com/Nihadk117/Dashboard-admin",
+    "fork": false
+  },
+  {
+    "id": "repo-dashboard-admin-sample",
+    "title": "Dashboard-admin-sample",
+    "text": "Sample admin dashboard written primarily in JavaScript.",
+    "section": "repository",
+    "label": "JavaScript",
+    "repo": "Dashboard-admin-sample",
+    "repoUrl": "https://github.com/Nihadk117/Dashboard-admin-sample",
+    "fork": false
+  },
+  {
+    "id": "repo-fb-login",
+    "title": "FB-Login",
+    "text": "Fork of a responsive Facebook login page design.",
+    "section": "repository",
+    "label": "Repository",
+    "repo": "FB-Login",
+    "repoUrl": "https://github.com/Nihadk117/FB-Login",
+    "fork": true
+  },
+  {
+    "id": "repo-github-slideshow",
+    "title": "github-slideshow",
+    "text": "HTML slideshow training project.",
+    "section": "repository",
+    "label": "HTML",
+    "repo": "github-slideshow",
+    "repoUrl": "https://github.com/Nihadk117/github-slideshow",
+    "fork": false
+  },
+  {
+    "id": "repo-intro-html",
+    "title": "intro-html",
+    "text": "Introductory web development exercise using CSS.",
+    "section": "repository",
+    "label": "CSS",
+    "repo": "intro-html",
+    "repoUrl": "https://github.com/Nihadk117/intro-html",
+    "fork": false
+  },
+  {
+    "id": "repo-markdown-portfolio",
+    "title": "markdown-portfolio",
+    "text": "Markdown portfolio project.",
+    "section": "repository",
+    "label": "Repository",
+    "repo": "markdown-portfolio",
+    "repoUrl": "https://github.com/Nihadk117/markdown-portfolio",
+    "fork": false
+  },
+  {
+    "id": "repo-nihadk117",
+    "title": "Nihadk117",
+    "text": "Configuration files for my GitHub profile.",
+    "section": "repository",
+    "label": "Repository",
+    "repo": "Nihadk117",
+    "repoUrl": "https://github.com/Nihadk117/Nihadk117",
+    "fork": false
+  },
+  {
+    "id": "repo-oop-s3-lab",
+    "title": "OOP-S3-LAB",
+    "text": "Fork of the Java lab exercises for KTU's 2019 curriculum.",
+    "section": "repository",
+    "label": "Repository",
+    "repo": "OOP-S3-LAB",
+    "repoUrl": "https://github.com/Nihadk117/OOP-S3-LAB",
+    "fork": true
+  },
+  {
+    "id": "repo-vk-automobiles",
+    "title": "VK AutoMobiles",
+    "text": "An offline Windows application for spare-parts inventory and billing, built with Next.js, TypeScript and SQLite. Includes automated tests and Windows packaging.",
+    "section": "repository",
+    "label": "TypeScript",
+    "repo": "vk-automobiles",
+    "repoUrl": "https://github.com/Nihadk117/vk-automobiles",
+    "fork": false
+  }
+]

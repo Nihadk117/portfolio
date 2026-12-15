@@ -1,0 +1,68 @@
+import {test,expect} from '@playwright/test';
+for (const width of [360, 1280]) {
+ test(`chat controls stay inside the dialog at ${width}px`, async ({page}) => {
+   await page.setViewportSize({width,height:720});
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.goto('./');
+   await page.locator('#chat-launcher').getByText('Chat with Nihad').click();
+   const dialog = page.getByRole('dialog',{name:'Chat with Nihad'});
+   await expect(dialog).toBeVisible();
+   const panel = await dialog.boundingBox();
+   expect(panel!.x + panel!.width).toBeCloseTo(width);
+   expect(panel!.y).toBe(0);
+   if (width > 520) expect(panel!.x).toBeGreaterThan(width / 2);
+   await dialog.evaluate(el=>el.removeAttribute('data-api'));
+   await page.getByLabel('Your question').fill('list all repositories');
+   await page.getByLabel('Your question').press('Enter');
+   await expect(page.locator('#starters')).toBeHidden();
+   await expect(page.locator('.turn .citations a')).toHaveCount(14);
+   const layout = await dialog.evaluate(el=>{
+     const form = el.querySelector('form')!.getBoundingClientRect();
+     const log = el.querySelector('#messages')!.getBoundingClientRect();
+     return form.top >= log.bottom && form.bottom <= innerHeight && el.scrollWidth <= el.clientWidth;
+   });
+   expect(layout).toBe(true);
+   await page.getByRole('button',{name:'Start a new conversation'}).click();
+   await expect(page.locator('#starters')).toBeVisible();
+ });
+}
+test('mobile project chat moves keyboard focus to cited evidence',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.route('**/api/chat',async route=>{
+   expect(route.request().postDataJSON().project).toBe('repo-vk-automobiles');
+   await route.fulfill({json:{answer:'SQLite.',sources:[{id:'repo-vk-automobiles',title:'VK AutoMobiles evidence'}],request_id:'1'.repeat(32)}});
+ });
+ await page.route('**/api/timing',r=>r.fulfill({json:{ok:true}}));
+ await page.goto('./');
+ await page.locator('#chat').evaluate(el=>el.setAttribute('data-api',location.origin));
+ const trigger=page.locator('#repo-vk-automobiles button');
+ await trigger.click();
+ await page.getByLabel('Your question').fill('Which tools?');
+ await page.getByRole('button',{name:'Send question'}).click();
+ await expect(page.getByText('SQLite.',{exact:true})).toBeVisible();
+ await page.getByText('VK AutoMobiles evidence').click();
+ await expect(page.locator('dialog')).not.toBeVisible();
+ await expect(page.locator('#repo-vk-automobiles')).toBeFocused();
+});
+test('failed inference leaves portfolio evidence accessible',async({page})=>{
+ await page.route('**/api/chat',r=>r.fulfill({status:503,json:{request_id:'a'.repeat(32)}}));
+ await page.goto('./');
+ await page.locator('#chat').evaluate(el=>el.setAttribute('data-api',location.origin));
+ await page.locator('#chat-launcher').click();
+ await page.getByLabel('Your question').fill('Projects?');
+ await page.getByRole('button',{name:'Send question'}).click();
+ await expect(page.getByRole('status')).toContainText('Reference');
+ await page.keyboard.press('Escape');
+ await expect(page.locator('dialog')).not.toBeVisible();
+});
+test('static deployment answers with clearly labelled source excerpts',async({page})=>{
+ await page.goto('./');
+ await page.locator('#chat').evaluate(el=>el.removeAttribute('data-api'));
+ await page.locator('#chat-launcher').click();
+ await page.getByLabel('Your question').fill('Bootstrap');
+ await page.getByRole('button',{name:'Send question'}).click();
+ await expect(page.getByRole('status')).toContainText('Showing matching excerpts');
+ await expect(page.locator('#messages a').first()).toBeVisible();
+});
+

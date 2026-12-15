@@ -1,0 +1,116 @@
+[
+ [
+  "Which college is listed?",
+  "education"
+ ],
+ [
+  "Where did Nihad study computer science?",
+  "education"
+ ],
+ [
+  "Which school in Calicut appears in his education history?",
+  "education"
+ ],
+ [
+  "What frontend skills are listed?",
+  "skills"
+ ],
+ [
+  "Does the portfolio mention version control?",
+  "skills"
+ ],
+ [
+  "Which programming language does Nihad list for browser development?",
+  "skills"
+ ],
+ [
+  "How can I contact Nihad?",
+  "contact"
+ ],
+ [
+  "What is Nihad's email address?",
+  "contact"
+ ],
+ [
+  "Where is his GitHub profile?",
+  "contact"
+ ],
+ [
+  "Which project uses Bootstrap?",
+  "responsive-demo"
+ ],
+ [
+  "Which responsive design can I open?",
+  "responsive-demo"
+ ],
+ [
+  "What technology does the responsive TinkerHub demo use?",
+  "responsive-demo"
+ ],
+ [
+  "What is the login page built with?",
+  "login-page"
+ ],
+ [
+  "Who was the login page developed for?",
+  "login-page"
+ ],
+ [
+  "Is a login page shown in the portfolio?",
+  "login-page"
+ ],
+ [
+  "Which project uses LangGraph?",
+  "portfolio-agent"
+ ],
+ [
+  "How does the assistant retrieve evidence?",
+  "portfolio-agent"
+ ],
+ [
+  "What LLM does the assistant use?",
+  "portfolio-agent"
+ ],
+ [
+  "Which project includes trace instrumentation?",
+  "portfolio-agent"
+ ],
+ [
+  "What roles is Nihad interested in?",
+  "profile"
+ ],
+ [
+  "Which cloud billing savings did Nihad achieve?",
+  null
+ ],
+ [
+  "How many years did Nihad work at Google?",
+  null
+ ],
+ [
+  "What was the clinical accuracy on patients?",
+  null
+ ],
+ [
+  "What is his salary expectation?",
+  null
+ ],
+ [
+  "What were his employment dates?",
+  "experience-tcs"
+ ],
+ [
+  "What is Nihad responsible for on the Jazeera Airways chatbot?",
+  "experience-tcs"
+ ],
+ [
+  "What tools does it use?",
+  "portfolio-agent",
+  "portfolio-agent"
+ ],
+ [
+  "Who was it developed for?",
+  "login-page",
+  "login-page"
+ ]
+]
