@@ -35,8 +35,9 @@ jobs:
         with:
           path: dist
   backend:
+    timeout-minutes: 20
     needs: test
-    if: github.ref == 'refs/heads/main' && vars.HF_SPACE_ID != ''
+    if: github.ref == 'refs/heads/main' && vars.PUBLIC_CHAT_API_URL != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,8 +47,7 @@ jobs:
       - run: uv sync --frozen --no-dev
       - run: uv run python ops/deploy.py
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
           PUBLIC_CHAT_API_URL: ${{ vars.PUBLIC_CHAT_API_URL }}
           RELEASE_SHA: ${{ github.sha }}
   pages:

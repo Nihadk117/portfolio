@@ -43,7 +43,7 @@ def setup():
     if os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY"):
         client = Langfuse(
             environment=os.getenv("APP_ENV", "production"),
-            release=os.getenv("RELEASE_SHA", "local"),
+            release=os.getenv("RELEASE_SHA") or os.getenv("RENDER_GIT_COMMIT", "local"),
             should_export_span=lambda span: span.instrumentation_scope.name.startswith(
                 "langfuse"
             ),

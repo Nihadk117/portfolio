@@ -40,9 +40,9 @@ python -m uv sync --python 3.12 --frozen
 python -m uv run python -m assistant_app.retrieval
 ```
 
-The last command downloads a pinned MiniLM ONNX model and writes a content-versioned index under `.cache`. Run it again after editing `content/profile.json`. Each record has a unique ID matching its website anchor, a title and an approved public passage. Add an approved résumé at `public/resume.pdf` to enable its link. Add roles with dates and contributions as profile records once approved. Keep private notes outside the repository.
+The last command downloads a pinned MiniLM ONNX model and writes a content-versioned index under `.cache`. Run it again after editing `content/profile.json`. Each record has a unique ID matching its website anchor, a title and an approved public passage. Add an approved rÃ©sumÃ© at `public/resume.pdf` to enable its link. Add roles with dates and contributions as profile records once approved. Keep private notes outside the repository.
 
-Set `CF_ACCOUNT_ID` and `CF_API_TOKEN` in the backend process environment. Create a token limited to the intended Cloudflare account and Workers AI inference. In a separate Langfuse Hobby project, create a project key pair. Set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` to the URL of that project’s region. Only the backend needs these values. The site uses a public origin string.
+Set `CF_ACCOUNT_ID` and `CF_API_TOKEN` in the backend process environment. Create a token limited to the intended Cloudflare account and Workers AI inference. In a separate Langfuse Hobby project, create a project key pair. Set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` to the URL of that projectâ€™s region. Only the backend needs these values. The site uses a public origin string.
 
 ```powershell
 $env:SITE_ORIGINS = "http://localhost:4321,http://127.0.0.1:4321"
@@ -72,7 +72,7 @@ The client attempts to record elapsed time after a successful response. Browser 
 
 The Langfuse generation includes the exact model, input and output counts if supplied, and estimated dollar value. For Gemma 4 the configured rates are $0.10/M input and $0.30/M output. A call using 3,000 input and 400 output tokens represents $0.00042 of inference. The request span totals all metered calls and separately counts attempted calls. When those counts differ, the total is partial. Billing and free-neuron usage come from the Cloudflare dashboard. Refresh rates against the model card when changing providers or pricing. No automatic retries are configured.
 
-Structured JSON logs provide a second view and work without Langfuse. Export your private Space runtime logs to a file, then generate a private HTML report:
+Structured JSON logs provide a second view and work without Langfuse. Export your Render runtime logs to a file, then generate a private HTML report:
 
 ```powershell
 Get-Content runtime.jsonl | python ops/report.py | Set-Content -Encoding utf8 operations.html
@@ -82,11 +82,12 @@ The report groups latency, cost, tool calls, citations and outcomes by request I
 
 ## Publish and roll back
 
-1. Enable GitHub Pages with **GitHub Actions** as the build source. Create a **Docker Space** on Hugging Face using CPU Basic free hardware.
-2. Configure the Cloudflare and Langfuse settings above as Space secrets or variables. Use `SITE_ORIGINS=https://nihadk117.github.io`. Use a dedicated account token with only the access required for inference. Leave paid upgrades disabled to retain the free-hosting constraint.
-3. Set GitHub repository variables `HF_SPACE_ID` (owner/space) and `PUBLIC_CHAT_API_URL` (the HTTPS Space origin). Set Actions secret `HF_TOKEN` to a token with write access to that Space. The release workflow publishes a curated backend build context and waits for the new revision to answer a cited question before releasing the website. Without a configured Space the workflow supports a static-only release.
-4. Review the 27-question baseline and agent answers before the first public launch. Verify source accuracy, mobile access, published résumé approval, model usage and dashboard traces. The Space can sleep. Measure the first real cold start separately from warm requests.
-5. For an incident set the Space variable `CHAT_ENABLED=0` and inspect the error reference in the logs. Revert the failing release in Git and merge the revert to main. The workflow rebuilds the site, prompt and matching index together. If the backend check fails after upload, restore the last working backend release through the same workflow. The repo’s prior static homepage remains in Git history.
+1. Enable GitHub Pages with GitHub Actions as the build source. In Render, create a Web Service from the portfolio repository. Select Docker, the release branch for the first verification, Frankfurt (near the Supabase database), Free compute, and /health as the health-check path. The repository's render.yaml records these settings. After merging the release, change the service's linked branch to main. Set Auto-Deploy to Off so GitHub Actions controls subsequent releases.
+2. Add the database reader URI as DATABASE_URL in Render. Configure CF_ACCOUNT_ID, CF_API_TOKEN, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, and LANGFUSE_BASE_URL. Use SITE_ORIGINS=https://nihadk117.github.io. Set PORT=7860 to match the Docker command. Render supplies RENDER_GIT_COMMIT, which identifies the running release in readiness responses and traces. Leave PORTFOLIO_LOCAL_LLM unset for Gemma.
+3. Set the GitHub repository variable PUBLIC_CHAT_API_URL to the Render HTTPS origin. Copy Render's secret Deploy Hook URL into the GitHub Actions secret RENDER_DEPLOY_HOOK_URL. The release workflow passes the tested commit to this hook, checks the running revision, and verifies a cited SQLite answer twice before publishing Pages. With the API URL empty, the workflow supports a static-only release. A configured API URL requires a successful backend job before Pages is published.
+4. Keep the writer URI in the portfolio-knowledge GitHub environment secret PORTFOLIO_SYNC_DATABASE_URL. The sync workflow refreshes evidence independently of application releases. Reader and writer credentials stay out of browser builds and Git. Configure Langfuse before public launch and inspect a real remote trace.
+5. Evaluate warm latency, wake-up behavior, actual memory consumption, citation support, complete inventory, mobile access, and rate limiting through Render's proxy. The Free service sleeps after 15 minutes of inactivity and takes about a minute to wake. Keep the embedding model cached in the built image. Measure Linux container memory against the selected plan before calling capacity verified.
+6. For an incident set CHAT_ENABLED=0 in Render and inspect the request reference in logs. Revert the failing commit and release the revert, or use Render's available rollback controls to restore a known-good backend. A failed backend smoke test holds back Pages, although the backend may already have changed. Readiness checks configuration; a cited answer verifies more of the running system. Test database restore separately.
 
 For routine checks run `python -m uv run python -m pytest -q`, `npm.cmd run build`, and, after `npx.cmd playwright install chromium`, `npm.cmd run test:browser`.
 

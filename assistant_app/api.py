@@ -132,7 +132,7 @@ def ready():
         and os.getenv("CHAT_ENABLED", "1") == "1"
     )
     return JSONResponse(
-        {"ready": ok, "release": os.getenv("RELEASE_SHA", "local")}, 200 if ok else 503
+        {"ready": ok, "release": os.getenv("RELEASE_SHA") or os.getenv("RENDER_GIT_COMMIT", "local")}, 200 if ok else 503
     )
 
 
@@ -155,7 +155,7 @@ async def chat(q: Question, request: Request):
             "agent",
             index_version=VERSION,
             first_after_start=first_turn,
-            release=os.getenv("RELEASE_SHA", "local"),
+            release=os.getenv("RELEASE_SHA") or os.getenv("RENDER_GIT_COMMIT", "local"),
             session_id=q.session_id,
         ) as span:
             first_turn = False
@@ -218,7 +218,7 @@ async def chat(q: Question, request: Request):
                 timings.popitem(last=False)
             return {
                 **result,
-                "model": ("Qwen2.5-1.5B-Instruct · local" if local else "Gemma 4 · Cloudflare") if calls and result["outcome"] == "answered" else None,
+                "model": ("Qwen2.5-1.5B-Instruct Â· local" if local else "Gemma 4 Â· Cloudflare") if calls and result["outcome"] == "answered" else None,
                 "sources": [
                     {"id": row["id"], "title": row["title"], "url": row.get("url") or row.get("repoUrl")}
                     for row in (await asyncio.to_thread(knowledge.sources, result["sources"])
