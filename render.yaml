@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: nihad-portfolio-api
+    runtime: docker
+    repo: https://github.com/Nihadk117/portfolio
+    branch: release/portfolio-assistant
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./Dockerfile
+    autoDeployTrigger: off
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "7860"
+      - key: SITE_ORIGINS
+        value: https://nihadk117.github.io
+      - key: DATABASE_URL
+        sync: false
+      - key: CF_ACCOUNT_ID
+        sync: false
+      - key: CF_API_TOKEN
+        sync: false
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+      - key: LANGFUSE_BASE_URL
+        sync: false
