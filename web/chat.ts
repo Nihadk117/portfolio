@@ -1,4 +1,5 @@
 import catalog from '../content/profile.json';
+import conversation from '../content/conversation.json';
 import projectViews from '../content/project-views.json';
 import listPatterns from '../content/project-list-intent.json';
 
@@ -141,6 +142,16 @@ form.onsubmit = async event => {
   event.preventDefault();
   const question = field.value.trim();
   if (!question || abort) return;
+  const reply = conversation.find(item => new RegExp(item.pattern, 'i').test(question));
+  if (reply) {
+    line(question, 'user');
+    line(reply.answer);
+    history.push({role:'user',content:question},{role:'assistant',content:reply.answer});
+    field.value = '';
+    status.textContent = '';
+    field.focus();
+    return;
+  }
   starters.hidden = true;
   const base = dialog.dataset.api?.replace(/\/$/, '');
   if (!base) {

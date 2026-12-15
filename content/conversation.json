@@ -1,0 +1,32 @@
+[
+  {
+    "id": "greeting",
+    "pattern": "^(?:hi+|hey+|hello|good morning|good afternoon|good evening)(?:[ ,]+(?:there|nihad|assistant))?[!.?\\s]*$",
+    "answer": "Hi! What would you like to know about Nihad's projects, skills, or experience?"
+  },
+  {
+    "id": "thanks",
+    "pattern": "^(?:thanks(?: a lot| so much)?|thank you(?: very much| so much)?|thankyou|cheers)[!.\\s]*$",
+    "answer": "You're welcome! Feel free to ask more about Nihad's work."
+  },
+  {
+    "id": "goodbye",
+    "pattern": "^(?:bye|goodbye|see you|see you later)[!.\\s]*$",
+    "answer": "Thanks for visiting! You can come back whenever you have more questions about Nihad's work."
+  },
+  {
+    "id": "help",
+    "pattern": "^(?:help|what can you do|what can you help(?: me)? with|how can you help(?: me)?|who are you|what is your name|what's your name)[!.?\\s]*$",
+    "answer": "I'm Nihad's portfolio assistant. You can ask about his projects, skills, experience, education, or how to contact him."
+  },
+  {
+    "id": "acknowledgement",
+    "pattern": "^(?:ok(?:ay)?|alright|all right|sure|got it|understood)[!.\\s]*$",
+    "answer": "What would you like to explore next? You can ask about Nihad's work, projects, or skills."
+  },
+  {
+    "id": "how-are-you",
+    "pattern": "^how are you(?: doing)?[!.?\\s]*$",
+    "answer": "I'm ready to help you explore Nihad's work. What would you like to know?"
+  }
+]

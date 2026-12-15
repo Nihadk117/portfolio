@@ -28,7 +28,8 @@ PROMPT_ID = hashlib.sha256(PROMPT.encode()).hexdigest()[:16]
 LIST_PATTERNS = [re.compile(p) for p in json.loads((ROOT / "content/project-list-intent.json").read_text())]
 
 
-PROJECT_VIEWS = json.loads((ROOT / "content/project-views.json").read_text())
+PROJECT_VIEWS = json.loads((ROOT / "content/project-views.json").read_text(encoding="utf-8"))
+CONVERSATION = json.loads((ROOT / "content/conversation.json").read_text(encoding="utf-8"))
 
 
 def project_mentions(text):
@@ -227,6 +228,10 @@ async def run_turn(
     baseline=False,
     synthetic=False,
 ):
+    for reply in CONVERSATION:
+        if re.fullmatch(reply["pattern"], question.strip(), re.I):
+            return {"answer": reply["answer"], "sources": [],
+                    "outcome": "conversation"}, 0, 0
     routing_question = question
     if re.fullmatch(r"(?:please )?(?:share|show|give|send)(?: me)? (?:the|that|this) list(?: again)?(?: please)?[.!?]*", question.strip(), re.I):
         routing_question = next((m["content"] for m in reversed(history) if m["role"]=="user"), question)

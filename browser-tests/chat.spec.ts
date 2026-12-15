@@ -66,3 +66,40 @@ test('static deployment answers with clearly labelled source excerpts',async({pa
  await expect(page.locator('#messages a').first()).toBeVisible();
 });
 
+
+
+test('greeting answers immediately and preserves context for a factual question',async({page})=>{
+ let requests=0;
+ await page.route('**/api/chat',async route=>{
+   requests++;
+   expect(route.request().postDataJSON().history).toEqual([
+     {role:'user',content:'hi'},
+     {role:'assistant',content:"Hi! What would you like to know about Nihad's projects, skills, or experience?"}
+   ]);
+   await route.fulfill({json:{answer:'VK AutoMobiles uses SQLite.',sources:[{id:'repo-vk-automobiles',title:'VK AutoMobiles'}],request_id:'2'.repeat(32)}});
+ });
+ await page.route('**/api/timing',route=>route.fulfill({json:{ok:true}}));
+ await page.goto('./');
+ await page.locator('#chat').evaluate(el=>el.setAttribute('data-api',location.origin));
+ await page.locator('#chat-launcher').click();
+ await page.getByLabel('Your question').fill('hi');
+ await page.getByRole('button',{name:'Send question'}).click();
+ await expect(page.getByText("Hi! What would you like to know about Nihad's projects, skills, or experience?",{exact:true})).toBeVisible();
+ expect(requests).toBe(0);
+ await expect(page.locator('#starters')).toBeVisible();
+ await page.getByLabel('Your question').fill('Which database does VK AutoMobiles use?');
+ await page.getByRole('button',{name:'Send question'}).click();
+ await expect(page.getByText('VK AutoMobiles uses SQLite.',{exact:true})).toBeVisible();
+ expect(requests).toBe(1);
+ await expect(page.locator('.turn .citations a')).toHaveCount(1);
+});
+
+test('offline greeting gives a conversational reply',async({page})=>{
+ await page.goto('./');
+ await page.locator('#chat').evaluate(el=>el.removeAttribute('data-api'));
+ await page.locator('#chat-launcher').click();
+ await page.getByLabel('Your question').fill('Hello!');
+ await page.getByRole('button',{name:'Send question'}).click();
+ await expect(page.getByText("Hi! What would you like to know about Nihad's projects, skills, or experience?",{exact:true})).toBeVisible();
+ await expect(page.locator('#status')).toBeEmpty();
+});
