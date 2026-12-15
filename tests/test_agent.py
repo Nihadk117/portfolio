@@ -133,3 +133,28 @@ async def test_fenced_model_json_keeps_citation_validation(final, outcome):
         FencedModel(final), FakeTools(), [{}], "What is it?", [], ""
     )
     assert (calls, tools, result["outcome"]) == (2, 1, outcome)
+
+
+@pytest.mark.parametrize("question", [
+    "hi", "HI!", "hello there", "hey Nihad", "good morning",
+    "thanks", "thank you so much!", "bye", "what can you do?", "who are you?",
+])
+async def test_conversation_needs_no_model_or_evidence(question):
+    result, calls, tools = await run_turn(None, None, [], question, [], "")
+    assert result["outcome"] == "conversation"
+    assert result["sources"] == []
+    assert calls == tools == 0
+    assert "verify" not in result["answer"]
+
+
+@pytest.mark.parametrize("question", [
+    "Hi, which database does VK AutoMobiles use?",
+    "Thanks, what skills does Nihad have?",
+    "Who was the login page developed for?",
+])
+async def test_substantive_questions_keep_evidence_path(question):
+    result, calls, tools = await run_turn(
+        FakeModel(), FakeTools(), [{}], question, [], ""
+    )
+    assert result["outcome"] == "answered"
+    assert calls == 2 and tools == 1 and result["sources"]
