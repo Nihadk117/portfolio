@@ -165,7 +165,7 @@ form.onsubmit = async event => {
   const controller = new AbortController();
   abort = controller;
   const start = performance.now();
-  const timer = window.setTimeout(() => controller.abort(), 95000);
+  const timer = window.setTimeout(() => controller.abort(), 180000);
   form.querySelector('button')!.disabled = true;
   line(question,'user');
   field.value = '';

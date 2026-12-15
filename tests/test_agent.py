@@ -101,6 +101,9 @@ async def test_provider_usage(monkeypatch, caplog):
     monkeypatch.setenv("CF_API_TOKEN", "test")
 
     def reply(request):
+        payload = json.loads(request.content)
+        assert payload["chat_template_kwargs"] == {"enable_thinking": False}
+        assert request.extensions["timeout"]["read"] == 45
         return httpx.Response(
             200,
             json={
