@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from contextlib import nullcontext
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -52,10 +53,10 @@ def inventory():
 def vector_text(v):
     return json.dumps(v.tolist(),separators=(",",":"))
 
-def search(query, project, encoder):
+def search(query, project, encoder, connection=None):
     vector = vector_text(next(encoder.embed([query])))
     terms = " OR ".join(re.findall(r"[a-z0-9]+",query.lower()))
-    with connect() as db:
+    with (nullcontext(connection) if connection is not None else connect()) as db:
         rows = db.execute(f"""
             WITH candidates AS (
                 SELECT doc || {PROVENANCE} AS doc, ts_rank_cd(words,websearch_to_tsquery('english',%s)) +
@@ -74,25 +75,49 @@ def search(query, project, encoder):
     return [dict(doc,score=float(score)) for doc,score in rows]
 
 def replace_snapshot(records, encoder, version):
+    if len({record["id"] for record in records}) != len(records) or not records:
+        raise ValueError("Snapshot must contain unique evidence records")
     import hashlib
     from .retrieval import REV
+    model_key = REV + ":"
     with connect() as db:
         db.execute(SCHEMA)
         db.execute("SELECT pg_advisory_xact_lock(71174911)")
-        old = dict(db.execute("SELECT id,fingerprint FROM portfolio_records"))
+        old = {row[0]: row[1:] for row in db.execute(
+            "SELECT id, fingerprint, doc->>'title', doc->>'text', embedding::text FROM portfolio_records"
+        )}
         changed = []
+        needs_embedding = []
         for doc in records:
-            digest = hashlib.sha256((REV+json.dumps(doc,sort_keys=True)).encode()).hexdigest()
-            if old.get(doc["id"]) != digest:
-                changed.append((doc,digest))
-        if changed:
-            vectors = encoder.embed([d["title"]+". "+d["text"] for d,_ in changed])
-            for (doc,digest),v in zip(changed,vectors,strict=True):
-                db.execute("""INSERT INTO portfolio_records VALUES (%s,%s,%s,%s,%s::vector,DEFAULT)
-                    ON CONFLICT(id) DO UPDATE SET parent=excluded.parent,doc=excluded.doc,
-                    fingerprint=excluded.fingerprint,embedding=excluded.embedding""",
-                    (doc["id"],doc.get("parent",doc["id"]),Jsonb(doc),digest,vector_text(v)))
+            digest = model_key + hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
+            existing = old.get(doc["id"])
+            if existing and existing[0] == digest:
+                continue
+            changed.append((doc, digest, existing))
+            if not existing or existing[1:3] != (doc["title"], doc["text"]) or not existing[0].startswith(model_key):
+                needs_embedding.append(doc)
+
+        vectors = {doc["id"]: vector_text(vector) for doc, vector in zip(
+            needs_embedding, encoder.embed([doc["title"] + ". " + doc["text"] for doc in needs_embedding]),
+            strict=True,
+        )} if needs_embedding else {}
+        for doc, digest, existing in changed:
+            vector = vectors.get(doc["id"])
+            if vector is None:
+                vector = existing[3]
+            db.execute("""INSERT INTO portfolio_records VALUES (%s,%s,%s,%s,%s::vector,DEFAULT)
+                ON CONFLICT(id) DO UPDATE SET parent=excluded.parent,doc=excluded.doc,
+                fingerprint=excluded.fingerprint,embedding=excluded.embedding""",
+                (doc["id"], doc.get("parent", doc["id"]), Jsonb(doc), digest, vector))
         db.execute("DELETE FROM portfolio_records WHERE NOT (id=ANY(%s))",([d["id"] for d in records],))
         db.execute("INSERT INTO portfolio_sync(version,records) VALUES (%s,%s) ON CONFLICT(version) DO UPDATE SET completed_at=now()", (version,len(records)))
+        expected = {record["id"] for record in records if record.get("repo")}
+        actual = {row[0] for row in db.execute("SELECT id FROM portfolio_records WHERE doc ? 'repo'")}
+        if actual != expected:
+            raise RuntimeError("Candidate snapshot inventory failed validation")
+        evidence = search("Which database stores billing and inventory?", "repo-vk-automobiles",
+                          encoder, connection=db)
+        if not any("sqlite" in row["text"].lower() and row["snapshot"] == version for row in evidence):
+            raise RuntimeError("Candidate snapshot failed the VK AutoMobiles evidence check")
     return len(changed)
 

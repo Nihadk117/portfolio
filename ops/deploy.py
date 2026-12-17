@@ -46,28 +46,42 @@ def deploy(client, hook, base, sha, wait_seconds=900):
     else:
         raise RuntimeError("The requested Render revision did not become ready")
 
-    for sample in ("first_after_release", "repeat"):
-        started = time.monotonic()
-        try:
-            reply = client.post(
-                base + "/api/chat",
-                json={"question": "Which database does VK AutoMobiles use?",
-                      "project": "repo-vk-automobiles"},
-                timeout=95,
-            )
+    started = time.monotonic()
+    try:
+        with client.stream(
+            "POST", base + "/api/chat/stream",
+            json={"question": "Which database does VK AutoMobiles use?",
+                  "project": "repo-vk-automobiles"},
+            headers={"Origin": "https://nihadk117.github.io"},
+            timeout=95,
+        ) as reply:
             reply.raise_for_status()
-            result = reply.json()
-        except (httpx.HTTPError, ValueError):
-            raise RuntimeError("The deployed chat endpoint failed its smoke test") from None
-        supported = any(
-            source["id"] == "repo-vk-automobiles"
-            or "/vk-automobiles/blob/" in (source.get("url") or "").lower()
-            for source in result["sources"]
-        )
-        if result["outcome"] != "answered" or "sqlite" not in result["answer"].lower() or not supported:
-            raise RuntimeError("Deployed model failed the SQLite answer and citation check")
-        print(json.dumps({"sample": sample, "request_id": result["request_id"],
-                          "elapsed_ms": round((time.monotonic() - started) * 1000)}))
+            if reply.headers.get("access-control-allow-origin") != "https://nihadk117.github.io":
+                raise RuntimeError("The deployed stream does not allow the site origin")
+            event = ""
+            first_delta = None
+            result = {}
+            for line in reply.iter_lines():
+                if line.startswith("event: "):
+                    event = line[7:]
+                elif line.startswith("data: ") and event == "delta" and first_delta is None:
+                    first_delta = time.monotonic()
+                elif line.startswith("data: ") and event == "done":
+                    result = json.loads(line[6:])
+                    break
+    except (httpx.HTTPError, ValueError):
+        raise RuntimeError("The deployed chat stream failed its smoke test") from None
+    supported = any(
+        source["id"] == "repo-vk-automobiles"
+        or "/vk-automobiles/blob/" in (source.get("url") or "").lower()
+        for source in result.get("sources", [])
+    )
+    if (first_delta is None or result.get("outcome") != "answered"
+        or "sqlite" not in result.get("answer", "").lower() or not supported):
+        raise RuntimeError("The deployed stream failed the SQLite answer and citation check")
+    print(json.dumps({"request_id": result["request_id"],
+                      "first_delta_ms": round((first_delta - started) * 1000),
+                      "elapsed_ms": round((time.monotonic() - started) * 1000)}))
 
 
 def main():

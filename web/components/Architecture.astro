@@ -1,0 +1,21 @@
+---
+import {architecture} from '../portfolio-details';
+---
+<figure class="architecture" data-architecture>
+  <figcaption><strong>How the assistant works</strong><span>Explore the system</span></figcaption>
+  <div class="scene">
+    <canvas aria-hidden="true"></canvas>
+    <ol class="scene-fallback" aria-label="Assistant request and evidence flow">
+      <li>Portfolio &rarr; API</li><li>API &harr; Evidence and Gemma</li>
+      <li>API &rarr; Traces</li><li>GitHub Actions &rarr; Evidence</li>
+    </ol>
+  </div>
+  <div class="architecture-controls" aria-label="Architecture components">
+    {architecture.map((item, index) => <button type="button" data-node={index} aria-pressed={index===0}
+      data-description={item.description}>{item.label}</button>)}
+  </div>
+  <p class="architecture-detail" aria-live="polite">{architecture[0].description}</p>
+</figure>
+<script>
+  import '../architecture';
+</script>
