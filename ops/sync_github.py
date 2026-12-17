@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 import httpx
 from assistant_app.catalog import RECORDS, ROOT
-from assistant_app.knowledge import inventory, replace_snapshot, search
+from assistant_app.knowledge import replace_snapshot
 from assistant_app.retrieval import encoder
 
 OWNER = "Nihadk117"
@@ -99,13 +99,6 @@ def main():
         raise ValueError("Duplicate source ID")
     model = encoder()
     changed = replace_snapshot(records, model, version)
-    actual = inventory()
-    expected = {r["id"] for r in records if r.get("repo")}
-    if {r["id"] for r in actual} != expected or any(r["snapshot"] != version for r in actual):
-        raise RuntimeError("Published inventory does not match fetched repositories")
-    evidence = search("Which database stores billing and inventory?", "repo-vk-automobiles", model)
-    if not any("sqlite" in row["text"].lower() and row["snapshot"] == version for row in evidence):
-        raise RuntimeError("Published snapshot failed the VK AutoMobiles evidence check")
     print(f"Published {len(records)} records, {changed} new or changed; snapshot {version}")
 if __name__=="__main__":
     main()

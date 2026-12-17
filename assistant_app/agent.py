@@ -12,6 +12,7 @@ from .catalog import RECORDS, ROOT, VERSION
 from .telemetry import observe, mcp_meta
 from . import telemetry
 from . import knowledge
+from .streaming import complete_stream
 
 MODEL = "@cf/google/gemma-4-26b-a4b-it"
 PROMPT = """You are Abdul Nihad's portfolio assistant for recruiters. Use only retrieved public
@@ -22,7 +23,9 @@ Keep source attribution in the citation field unless the recruiter asks where a 
 Do not infer job titles, employment dates, individual ownership or metrics.
 If a fact is missing, say so. Final response must be JSON with answer (plain concise text)
 and sources (an array of IDs from this turn's tool results). Return the JSON object directly
-without Markdown code fences. Include evidence for every factual
+without Markdown code fences. Put the answer field first. Use a short paragraph for a
+single fact, Markdown bullets for multiple items, and short Markdown headings when
+explaining several topics. Include evidence for every factual
 answer. For clarification or an unsupported question, sources may be empty."""
 PROMPT_ID = hashlib.sha256(PROMPT.encode()).hexdigest()[:16]
 LIST_PATTERNS = [re.compile(p) for p in json.loads((ROOT / "content/project-list-intent.json").read_text())]
@@ -71,7 +74,7 @@ class Provider:
     def __init__(self, client):
         self.client = client
 
-    async def complete(self, messages, tools, generation, synthetic=False):
+    async def complete(self, messages, tools, generation, synthetic=False, *, emit=None, show_answer=False):
         local = os.getenv("PORTFOLIO_LOCAL_LLM") == "1"
         model = "Qwen2.5-1.5B-Instruct" if local else MODEL
         payload = {
@@ -104,17 +107,22 @@ class Provider:
         ) as span:
             if synthetic:
                 span["input"] = messages.copy()
-            response = await self.client.post(
-                "http://127.0.0.1:8089/v1/chat/completions" if local else
-                f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID']}/ai/v1/chat/completions",
-                headers={} if local else {"Authorization": "Bearer " + os.environ["CF_API_TOKEN"]},
-                timeout=80 if local else 45,
-                json=payload,
-            )
-            span["http_status"] = response.status_code
-            response.raise_for_status()
-            data = response.json()
-            usage = data.get("usage") or {}
+            url = ("http://127.0.0.1:8089/v1/chat/completions" if local else
+                   f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID']}/ai/v1/chat/completions")
+            headers = {} if local else {"Authorization": "Bearer " + os.environ["CF_API_TOKEN"]}
+            if emit and not local:
+                payload.update(stream=True, stream_options={"include_usage": True})
+                async with self.client.stream("POST", url, headers=headers, timeout=45, json=payload) as response:
+                    span["http_status"] = response.status_code
+                    response.raise_for_status()
+                    message, usage = await complete_stream(response, emit, show_answer)
+            else:
+                response = await self.client.post(url, headers=headers, timeout=80 if local else 45, json=payload)
+                span["http_status"] = response.status_code
+                response.raise_for_status()
+                data = response.json()
+                message = data["choices"][0]["message"]
+                usage = data.get("usage") or {}
             i, o = usage.get("prompt_tokens"), usage.get("completion_tokens")
             if isinstance(i, int) and isinstance(o, int):
                 telemetry.account(i, o, local)
@@ -125,7 +133,6 @@ class Provider:
                 }
             else:
                 span["usage_status"] = "unknown"
-            message = data["choices"][0]["message"]
             if synthetic:
                 span["output"] = message
             return {
@@ -135,11 +142,14 @@ class Provider:
             }
 
 
-def create_graph(provider, session, schemas, project="", synthetic=False):
+def create_graph(provider, session, schemas, project="", synthetic=False, emit=None):
     async def generate(s):
         allow_tools = s["tools_used"] < 3 and s["calls"] < 3
+        if emit:
+            emit("status", {"phase": "answering" if s["evidence"] else "preparing"})
+        options = {"emit": emit, "show_answer": bool(s["evidence"])} if emit else {}
         msg = await provider.complete(
-            s["messages"], schemas if allow_tools else [], s["calls"] + 1, synthetic
+            s["messages"], schemas if allow_tools else [], s["calls"] + 1, synthetic, **options
         )
         calls = msg.get("tool_calls") or []
         update = {
@@ -173,6 +183,8 @@ def create_graph(provider, session, schemas, project="", synthetic=False):
         return update
 
     async def execute(s):
+        if emit:
+            emit("status", {"phase": "retrieving"})
         messages = s["messages"].copy()
         evidence = list(s["evidence"])
         for call in s["pending"]:
@@ -230,6 +242,7 @@ async def run_turn(
     project,
     baseline=False,
     synthetic=False,
+    emit=None,
 ):
     for reply in CONVERSATION:
         if re.fullmatch(reply["pattern"], question.strip(), re.I):
@@ -308,7 +321,7 @@ async def run_turn(
                     "\nAnswer the question in at most two sentences. Cite only the supporting id strings.",
                 }
             )
-    state = await create_graph(provider, session, schemas, project, synthetic).ainvoke(
+    state = await create_graph(provider, session, schemas, project, synthetic, emit).ainvoke(
         {
             "messages": messages,
             "calls": 0,

@@ -8,6 +8,7 @@ const field = dialog.querySelector('textarea')!;
 const form = dialog.querySelector('form')!;
 const status = dialog.querySelector<HTMLElement>('#status')!;
 const messages = dialog.querySelector<HTMLElement>('#messages')!;
+const stop = dialog.querySelector<HTMLButtonElement>('#stop-reply')!;
 const starters = dialog.querySelector<HTMLElement>('#starters')!;
 const history: {role:string,content:string}[] = [];
 const session_id = crypto.randomUUID().replaceAll('-', '');
@@ -16,6 +17,7 @@ let abort: AbortController | undefined;
 function reset() {
   abort?.abort();
   abort = undefined;
+  stop.hidden = true;
   form.querySelector('button')!.disabled = false;
   history.length = 0;
   messages.replaceChildren();
@@ -38,6 +40,8 @@ dialog.querySelector<HTMLButtonElement>('#new-chat')!.onclick = () => {
   line("What would you like to explore?");
   field.focus();
 };
+stop.onclick = () => abort?.abort('stopped');
+dialog.addEventListener('close', () => abort?.abort('stopped'));
 dialog.querySelector<HTMLAnchorElement>('#fallback')!.onclick = () => dialog.close();
 field.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -55,14 +59,104 @@ if (new URLSearchParams(location.search).get('chat') === 'open') {
 function line(text:string, role='assistant') {
   const turn = document.createElement('div');
   turn.className = role === 'user' ? 'turn outgoing' : 'turn';
-  const p = document.createElement('p');
+  const p = document.createElement(role === 'user' ? 'p' : 'div');
   p.className = role;
   p.setAttribute('aria-label',role === 'user' ? 'Your message' : 'Assistant message');
-  p.textContent = text;
+  if (role === 'user') p.textContent = text;
+  else renderAnswer(p, text);
   turn.append(p);
   messages.append(turn);
   messages.scrollTop = messages.scrollHeight;
+  return p;
 }
+
+function renderAnswer(container: HTMLElement, answer: string) {
+  container.replaceChildren();
+  let list: HTMLElement | undefined;
+  let paragraph: HTMLElement | undefined;
+  function inline(node: HTMLElement, value: string) {
+    for (const part of value.split(/(`[^`]+?`|\*\*[^*]+?\*\*)/)) {
+      if (part.startsWith('\x60') && part.endsWith('\x60') && part.length > 2) {
+        const code = document.createElement('code');
+        code.textContent = part.slice(1, -1);
+        node.append(code);
+      } else if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        const bold = document.createElement('strong');
+        bold.textContent = part.slice(2, -2);
+        node.append(bold);
+      } else node.append(part);
+    }
+  }
+  for (const row of answer.split(/\r?\n/)) {
+    const item = row.match(/^\s*(?:([-*?])|(\d+)\.)\s+(.+)/);
+    const heading = row.match(/^#{1,6}\s+(.+)/);
+    if (item) {
+      paragraph = undefined;
+      const tag = item[2] ? 'OL' : 'UL';
+      if (list?.tagName !== tag) {
+        list = document.createElement(tag.toLowerCase());
+        if (list instanceof HTMLOListElement) list.start = Number(item[2]);
+        container.append(list);
+      }
+      const li = document.createElement('li');
+      inline(li, item[3]);
+      list.append(li);
+    } else {
+      list = undefined;
+      if (heading || !row.trim()) paragraph = undefined;
+      if (heading) {
+        const title = document.createElement('h3');
+        inline(title, heading[1]);
+        container.append(title);
+      } else if (row.trim()) {
+        if (!paragraph) {
+          paragraph = document.createElement('p');
+          container.append(paragraph);
+        } else paragraph.append(document.createElement('br'));
+        inline(paragraph, row);
+      }
+    }
+  }
+}
+
+type ChatResult = {answer:string; sources:{id:string;title:string;url?:string}[];
+                   request_id:string; model?:string};
+async function readReply(response: Response, onEvent: (name:string, data:any)=>void): Promise<ChatResult> {
+  if (!response.ok || !response.headers.get('content-type')?.includes('text/event-stream')) {
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.request_id || '');
+    return result;
+  }
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  let requestId = '';
+  try {
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) throw new Error(requestId);
+      buffer += chunk.value;
+      let end = buffer.indexOf('\n\n');
+      while (end >= 0) {
+        const frame = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        const name = frame.match(/^event: (.+)$/m)?.[1];
+        const payload = frame.match(/^data: (.+)$/m)?.[1];
+        if (name && payload) {
+          const data = JSON.parse(payload);
+          if (name === 'start') requestId = data.request_id;
+          if (name === 'error') throw new Error(data.request_id || requestId);
+          if (name === 'done') return data;
+          onEvent(name, data);
+        }
+        end = buffer.indexOf('\n\n');
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
 function cite(source:{id:string,title:string,url?:string,repoUrl?:string}) {
   const target = document.getElementById(source.id);
   const a = document.createElement('a');
@@ -170,12 +264,32 @@ form.onsubmit = async event => {
   line(question,'user');
   field.value = '';
   status.textContent = 'Finding evidence… The service may be waking up.';
+  stop.hidden = false;
+  let preview: HTMLElement | undefined;
+  let draft = '';
   try {
-    const response = await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question,project,session_id,history:history.slice(-4)})});
-    const data = await response.json();
+    const options = {method:'POST',headers:{'Content-Type':'application/json'},
+      signal:controller.signal,body:JSON.stringify({question,project,session_id,history:history.slice(-4)})};
+    let response = await fetch(base+'/api/chat/stream', options);
+    if (response.status === 404 || response.status === 405) {
+      response = await fetch(base+'/api/chat', options);
+    }
+    const data = await readReply(response, (name, event) => {
+      if (controller !== abort) return;
+      if (name === 'status') {
+        status.textContent = event.phase === 'retrieving' ? 'Searching portfolio sources?' :
+          event.phase === 'answering' ? 'Writing a cited answer?' : 'Preparing a reply?';
+      }
+      if (name !== 'delta') return;
+      const atBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 48;
+      preview ??= line('');
+      draft += event.text;
+      renderAnswer(preview, draft);
+      if (atBottom) messages.scrollTop = messages.scrollHeight;
+    });
     if (controller !== abort) return;
-    if (!response.ok) throw new Error(data.request_id || '');
-    line(data.answer);
+    if (preview) renderAnswer(preview, data.answer);
+    else line(data.answer);
     for (const source of data.sources) {
       cite(source);
     }
@@ -184,11 +298,16 @@ form.onsubmit = async event => {
     void fetch(base+'/api/timing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request_id:data.request_id,elapsed_ms:Math.round(performance.now()-start)})}).catch(()=>{});
   } catch (error) {
     if (controller === abort) {
+      preview?.parentElement?.remove();
+      if (controller.signal.reason === 'stopped') {
+        status.textContent = 'Reply stopped.';
+        return;
+      }
       const matched = localEvidence(question);
       status.textContent = (matched ? 'Live AI is unavailable. Showing matching portfolio excerpts.' : 'Chat is temporarily unavailable. Browse project evidence below.') + (error instanceof Error && /^[0-9a-f]{32}$/.test(error.message)? ' Reference '+error.message:'');
     }
   } finally {
     clearTimeout(timer);
-    if (controller === abort) {abort = undefined;form.querySelector('button')!.disabled = false;field.focus();}
+    if (controller === abort) {abort = undefined;stop.hidden = true;form.querySelector('button')!.disabled = false;field.focus();}
   }
 };

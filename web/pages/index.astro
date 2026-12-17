@@ -8,25 +8,24 @@ const experience = records.find(r=>r.id==='experience-tcs')!;
 import projectViews from '../../content/project-views.json';
 const featured = projectViews.featured.map(id=>records.find(r=>r.id===id)!);
 const api = import.meta.env.PUBLIC_CHAT_API_URL || (import.meta.env.DEV?'http://127.0.0.1:7860':'');
-const lines = Array.from({length:58},(_,j)=>Array.from({length:106},(_,i)=>{
-  const x=i/105, y=j/57;
-  const wave= Math.exp(-((x-.51)**2*12+(y-.49)**2*6))*(.7+.3*Math.sin(x*9+y*5));
-  return (i?'L':'M')+(35+x*480+(y-.5)*72).toFixed(1)+' '+(188+y*120-155*wave+13*Math.sin(x*10+y*4)).toFixed(1)
-}).join(' '));
+import Architecture from '../components/Architecture.astro';
+import {skills} from '../portfolio-details';
+import '../portfolio-design.css';
+const siteBase = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><title>Abdul Nihad — Engineering portfolio</title><meta name="description" content="Projects, software and an evidence-based recruiter assistant by Abdul Nihad."/></head>
-<body><header><a href="#intro" class="brand"><b>∿</b> Nihad<span>/ engineering</span></a><nav><a href="#work">Projects</a><a href="#profile">Profile</a><a href="#contact">Contact ↗</a></nav></header>
+<body><header><a href="#intro" class="brand"><b>∿</b> Nihad<span>/ engineering</span></a><nav><a href="#work">Projects</a><a href="#skills">Skills</a><a href="#experience-tcs">Experience</a><a href="#contact">Contact ↗</a></nav></header>
 <main><section class="hero" id="intro"><div><p class="eyebrow"><i></i> AI / ML Engineering</p><h1>Abdul<br/><em>Nihad.</em></h1><p class="lede">I build conversational AI and backend systems. At TCS, I work on airline chatbot workflows and in-chat payments using Python and LangChain.</p><div class="actions"><button data-ask="">Chat with Nihad</button><a href="#work">Explore projects ↓</a></div></div>
-<figure class="terrain"><div class="plothead"><span>Surface study</span><span>ƒ (x, y)</span></div><svg viewBox="0 0 560 335" role="img" aria-label="An undulating surface drawn with luminous blue contour lines"><defs><linearGradient id="ink"><stop stop-color="#6588ff"/><stop offset=".5" stop-color="#b9d7ff"/><stop offset="1" stop-color="#536afa"/></linearGradient></defs>{lines.map(d=><path d={d} fill="none" stroke="url(#ink)" stroke-width="1.35"/>)}</svg><figcaption>Parametric mesh <span>58 × 106 samples</span></figcaption></figure></section>
+<Architecture /></section>
 <section id="work">
-  <div class="section-title"><h2>Selected engineering work</h2></div>
+  <div class="section-title"><h2>Selected engineering work</h2><a href="https://github.com/Nihadk117?tab=repositories">Project archive &#8599;</a></div>
   <div class="featured">
     <article id={featured[0].id}>
       <small>Conversational AI</small>
       <h3>Recruiter research assistant</h3>
       <p>I built this assistant so recruiters can ask about my work and follow an answer back to its source. An early version missed projects when someone asked for a complete list. I split that question into two paths: PostgreSQL returns the full inventory, and hybrid search finds passages for technical questions.</p>
-      <div class="actions"><button class="link" data-ask={featured[0].id}>Try the assistant ↗</button><a href={featured[0].repoUrl}>Source code ↗</a></div>
+      <div class="actions"><button class="link" data-ask={featured[0].id}>Try the assistant ↗</button><a href={siteBase+"/projects/assistant/"}>Case study</a><a href={featured[0].repoUrl}>Source code ↗</a></div>
       <details class="assistant-eval">
         <summary>Evaluation results · 4 questions</summary>
         <table>
@@ -46,7 +45,7 @@ const lines = Array.from({length:58},(_,j)=>Array.from({length:106},(_,i)=>{
       <small>Offline desktop software</small>
       <h3>VK AutoMobiles</h3>
       <p>A spare-parts shop needs to issue bills and track stock even when the internet is down. This Windows application stores inventory and billing data locally in SQLite. Daily backups and a documented restore procedure help the shop recover its records.</p>
-      <div class="actions"><a href={featured[1].repoUrl+'/blob/1a1b10343c767b8583c7c985b5beec94dc4adb0f/docs/shop-guide.md'}>Read the shop guide ↗</a><button class="link" data-ask={featured[1].id}>Ask about this project</button></div>
+      <div class="actions"><a href={siteBase+"/projects/vk-automobiles/"}>Case study</a><a href={featured[1].repoUrl+'/blob/1a1b10343c767b8583c7c985b5beec94dc4adb0f/docs/shop-guide.md'}>Read the shop guide ↗</a><button class="link" data-ask={featured[1].id}>Ask about this project</button></div>
     </article>
   </div>
 </section>
@@ -54,10 +53,19 @@ const lines = Array.from({length:58},(_,j)=>Array.from({length:106},(_,i)=>{
   <div class="section-title"><h2>Professional experience</h2></div>
   <h3>{experience.title}</h3><p class="experience-copy">{experience.text}</p>
 </section>
-<section id="profile"><h2>Profile</h2><div class="profile">{records.filter(r=>r.section==='profile'&&r.id!=='contact'&&r.id!==experience.id).map(r=><article id={r.id==='profile'?'about':r.id}><h3>{r.title}</h3><p>{r.text}</p></article>)}</div></section>
+<section id="skills">
+  <div class="section-title"><h2>Skills in practice</h2></div>
+  <div class="skills-grid">{skills.map(group => <article class="skill-group">
+    <span class="skill-icon" aria-hidden="true">{group.icon}</span>
+    <h3>{group.title}</h3><p>{group.description}</p>
+    <ul>{group.tools.map(tool => <li>{tool}</li>)}</ul>
+    <a href={siteBase+group.link}>{group.linkLabel} <span aria-hidden="true">&rarr;</span></a>
+  </article>)}</div>
+</section>
+<section id="profile"><h2>Profile</h2><div class="profile">{records.filter(r=>r.section==='profile'&&r.id!=='contact'&&r.id!=='skills'&&r.id!==experience.id).map(r=><article id={r.id==='profile'?'about':r.id}><h3>{r.title}</h3><p>{r.text}</p></article>)}</div></section>
 <section id="contact"><h2>Get in touch.</h2><div class="actions"><a href="mailto:nihadk117@gmail.com">Email Nihad ↗</a><a href="https://www.linkedin.com/in/nihad117/">LinkedIn ↗</a><a href="https://github.com/Nihadk117">GitHub ↗</a>{existsSync(resolve('public/resume.pdf')) && <a href={import.meta.env.BASE_URL+'/resume.pdf'}>Résumé ↓</a>}</div></section></main>
 <dialog id="chat" data-api={api} aria-labelledby="chat-title"><div class="chat-shell"><div class="chat-head"><b class="avatar">∿</b><div><h2 id="chat-title">Chat with Nihad</h2><p id="context"></p></div><button id="new-chat" aria-label="Start a new conversation">New chat</button><button id="close" aria-label="Close chat">×</button></div>
 <div id="messages" role="log" aria-live="polite"></div><div id="starters"><button>What does Nihad do at TCS?</button><button>What has Nihad built?</button><button>Tell me about VK AutoMobiles</button></div>
-<p id="status" role="status"></p><form><label class="sr" for="question">Your question</label><textarea id="question" placeholder="Message the assistant…" maxlength="1200" rows="1" required></textarea><button aria-label="Send question">↑</button></form><a href="#work" id="fallback">Explore project sources ↗</a></div></dialog>
+<p id="status" role="status"></p><button id="stop-reply" type="button" hidden>Stop reply</button><form><label class="sr" for="question">Your question</label><textarea id="question" placeholder="Message the assistant…" maxlength="1200" rows="1" required></textarea><button aria-label="Send question">↑</button></form><a href="#work" id="fallback">Explore project sources ↗</a></div></dialog>
 <button id="chat-launcher" data-ask="" aria-haspopup="dialog" aria-controls="chat"><span aria-hidden="true">∿</span> Chat with Nihad</button>
 <script>import '../chat';</script></body></html>

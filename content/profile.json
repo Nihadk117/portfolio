@@ -16,7 +16,7 @@
   {
     "id": "skills",
     "title": "Skills",
-    "text": "Backend and web development: Python, FastAPI, Django, Next.js and JavaScript.\n\nAI engineering: large language models (LLMs), retrieval-augmented generation (RAG), LangChain, LangGraph, CrewAI and Model Context Protocol (MCP).\n\nDelivery: version control and continuous integration with GitHub Actions.",
+    "text": "Backend and web development: Python, FastAPI, Django, Next.js and JavaScript.\n\nAI engineering: large language models (LLMs), retrieval-augmented generation (RAG), LangChain, LangGraph, CrewAI and Model Context Protocol (MCP).\n\nDelivery: version control and continuous integration with GitHub Actions.\n\nDeployment and observability: Docker, GitHub Pages, Render, Supabase, Cloudflare Workers AI and Langfuse. I applied these tools to the recruiter research assistant.",
     "url": "https://www.linkedin.com/in/nihad117/",
     "section": "profile"
   },
@@ -36,7 +36,7 @@
   {
     "id": "portfolio-agent",
     "title": "Recruiter research assistant",
-    "text": "A Python chatbot that answers recruiter questions about my work and links to the evidence. It queries PostgreSQL for complete project lists and uses hybrid search with pgvector for technical questions. LangGraph coordinates the workflow and MCP exposes the search tools. The local version uses Qwen. The hosted configuration supports Gemma 4.",
+    "text": "A Python chatbot that answers recruiter questions about my work and links to the evidence. It queries PostgreSQL for complete project lists and uses hybrid search with pgvector for technical questions. LangGraph coordinates the workflow and MCP exposes the search tools. The local version uses Qwen. The hosted configuration supports Gemma 4. The Astro site is hosted on GitHub Pages. GitHub Actions tests the release, triggers the Docker backend on Render Free, checks a cited answer, and publishes the site. Supabase hosts PostgreSQL with pgvector, Cloudflare Workers AI runs Gemma, and Langfuse records request and model telemetry. Render Free can sleep while idle. GitHub Actions syncs evidence independently.",
     "section": "project",
     "label": "Applied AI",
     "link": "https://github.com/Nihadk117/portfolio",
@@ -150,7 +150,7 @@
     "id": "repo-nihadk117",
     "title": "Nihadk117",
     "text": "Configuration files for my GitHub profile.",
-    "section": "repository",
+    "section": "profile-repository",
     "label": "Repository",
     "repo": "Nihadk117",
     "repoUrl": "https://github.com/Nihadk117/Nihadk117",

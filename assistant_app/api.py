@@ -2,6 +2,7 @@ import asyncio
 from collections import OrderedDict, deque
 from contextlib import AsyncExitStack, asynccontextmanager
 import hashlib
+import json
 import os
 import secrets
 import sys
@@ -12,7 +13,7 @@ from typing import Literal
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from pydantic import BaseModel, Field
@@ -138,6 +139,41 @@ def ready():
 
 @app.post("/api/chat")
 async def chat(q: Question, request: Request):
+    return await chat_turn(q, request)
+
+
+@app.post("/api/chat/stream")
+async def chat_stream(q: Question, request: Request):
+    async def events():
+        queue = asyncio.Queue()
+
+        async def produce():
+            try:
+                response = await chat_turn(q, request, queue.put_nowait)
+                if isinstance(response, JSONResponse):
+                    queue.put_nowait(("error", json.loads(response.body)))
+                else:
+                    queue.put_nowait(("done", response))
+            except Exception:
+                queue.put_nowait(("error", {"detail": "assistant_error"}))
+
+        task = asyncio.create_task(produce())
+        try:
+            while True:
+                event, data = await queue.get()
+                yield f"event: {event}\ndata: {json.dumps(data)}\n\n"
+                if event in {"error", "done"}:
+                    break
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache, no-transform",
+                                      "X-Accel-Buffering": "no"})
+
+
+async def chat_turn(q, request, enqueue=None):
     global first_turn
     rid = uuid.uuid4().hex
     token = telemetry.trace_id.set(rid)
@@ -159,6 +195,15 @@ async def chat(q: Question, request: Request):
             session_id=q.session_id,
         ) as span:
             first_turn = False
+            started = time.monotonic()
+
+            def emit(event, data):
+                if event == "delta" and "first_answer_ms" not in span:
+                    span["first_answer_ms"] = round((time.monotonic() - started) * 1000)
+                enqueue((event, data))
+
+            if enqueue:
+                emit("start", {"request_id": rid})
 
             def failure(code, why):
                 span["outcome"] = why
@@ -193,7 +238,11 @@ async def chat(q: Question, request: Request):
                             [m.model_dump() for m in q.history],
                             q.project,
                             baseline=local,
+                            emit=emit if enqueue else None,
                         )
+                except asyncio.CancelledError:
+                    span.update(outcome="cancelled", **totals)
+                    raise
                 except httpx.HTTPStatusError as error:
                     return failure(
                         503,

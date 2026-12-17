@@ -120,3 +120,12 @@
   .chat-head .avatar { width: 2rem; height: 2rem; }
   #chat form { margin-inline: .7rem; }
 }
+
+#messages .assistant { background: #212a3b; padding: .85rem 1rem; border-radius: .85rem .85rem .85rem .2rem; line-height: 1.55; overflow-wrap: anywhere; }
+#messages .assistant > p { margin: 0; padding: 0; background: transparent; }
+#messages .assistant > * + * { margin-top: .65rem; }
+#messages .assistant ul, #messages .assistant ol { margin-bottom: 0; padding-inline-start: 1.4rem; }
+#messages .assistant li + li { margin-top: .25rem; }
+#messages .assistant h3 { font-size: 1em; margin-bottom: 0; }
+#messages .assistant code { color: #c6d7ff; }
+#stop-reply { align-self: flex-end; margin: .35rem 1rem; padding: .4rem .7rem; font-size: .8rem; }

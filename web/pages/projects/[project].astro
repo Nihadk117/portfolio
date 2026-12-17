@@ -1,0 +1,53 @@
+---
+import '../../style.css';
+import '../../portfolio-design.css';
+export function getStaticPaths() {
+  return [{params:{project:'assistant'}},{params:{project:'vk-automobiles'}}];
+}
+const assistant = Astro.params.project === 'assistant';
+const title = assistant ? 'Recruiter Research Assistant' : 'VK AutoMobiles';
+const base = import.meta.env.BASE_URL.replace(/\/$/,'');
+const source = assistant ? 'https://github.com/Nihadk117/portfolio' : 'https://github.com/Nihadk117/vk-automobiles';
+---
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><title>{title} | Abdul Nihad</title></head>
+<body>
+<main class="case-study">
+  <a href={base+'/#work'}>&larr; Selected work</a>
+  <h1>{title}</h1>
+  <p>{assistant ? 'A portfolio assistant that lets recruiters ask about my work and follow the supporting evidence.' : 'An offline Windows application for spare-parts inventory and billing.'}</p>
+  <div class="actions"><a href={source}>View source</a>{assistant && <a href={base+'/?chat=open'}>Try the assistant</a>}</div>
+  {assistant ? <>
+    <section id="architecture">
+      <h2>From question to citation</h2>
+      <ol>
+        <li>The Astro chat sends a question to FastAPI. Greetings and inventory requests can take a direct route.</li>
+        <li>LangGraph coordinates the hosted model and read-only MCP evidence tools. PostgreSQL combines text search with pgvector similarity.</li>
+        <li>Gemma writes an answer based on the retrieved passages. The backend checks the cited source IDs and the browser displays the links.</li>
+      </ol>
+    </section>
+    <section id="deployment">
+      <h2>How I hosted it</h2>
+      <ul>
+        <li><strong>GitHub Pages</strong> serves the static Astro frontend.</li>
+        <li><strong>GitHub Actions</strong> tests the project, triggers the Render release, checks the running commit and a cited answer, then publishes Pages. Evidence refresh has its own workflow.</li>
+        <li><strong>Render Free</strong> runs the Dockerized Python backend. The service can sleep while idle and the first live request may take longer.</li>
+        <li><strong>Supabase</strong> stores searchable evidence. The API uses a reader account and the sync workflow uses a separate writer account.</li>
+        <li><strong>Cloudflare Workers AI</strong> runs Gemma within the provider allowance. <strong>Langfuse</strong> records model calls, retrieval, latency, token use, and estimated cost.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Engineering decisions</h2>
+      <p>A complete repository list comes from the stored inventory because relevant passages only cover part of the repository catalog. Technical and profile questions use hybrid search so the model can explain what the source supports.</p>
+      <a href={base+'/#portfolio-agent'}>See evaluation samples and methodology</a>
+    </section>
+  </> : <>
+    <section><h2>The problem</h2><p>A single-counter spare-parts shop needs to track stock and issue bills even when the internet is unavailable.</p></section>
+    <section><h2>What I built</h2><p>The application uses Next.js and TypeScript with SQLite for the local inventory and billing data. A Windows launcher starts the application and opens it in a browser. Daily backups and a documented restore procedure support recovery.</p></section>
+    <section><h2>Engineering tradeoff</h2><p>Local storage keeps the shop operating offline. The deployment and backup procedures account for the responsibility of storing the database on a local machine.</p><a href={source+'/blob/main/docs/shop-guide.md'}>Read the shop and recovery guide</a></section>
+    <section><h2>Verification</h2><p>The repository includes automated application checks and Windows packaging. See the repository for current CI results and supported workflows.</p><a href={source+'/actions'}>View application checks</a></section>
+  </>}
+</main>
+</body>
+</html>
