@@ -25,8 +25,12 @@ async function setup() {
     const renderer = new T.WebGLRenderer({canvas, alpha:true, antialias:true});
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     const world = new T.Scene();
-    const camera = new T.PerspectiveCamera(41, 1, .1, 100);
-    camera.position.set(0, 0, 8.7);
+    world.add(new T.HemisphereLight(0xdceaff, 0x2853ba, 2));
+    const keyLight = new T.DirectionalLight(0xf6fbff, 2.5);
+    keyLight.position.set(-3, 4, 5);
+    world.add(keyLight);
+    const camera = new T.PerspectiveCamera(35, 1, .1, 100);
+    camera.position.set(0, 0, 6.8);
     const graph = new T.Group();
     world.add(graph);
     const positions = [
@@ -35,7 +39,7 @@ async function setup() {
     ].map(([x,y,z]) => new T.Vector3(x,y,z));
     const geometry = new T.IcosahedronGeometry(.23, 1);
     const nodes = positions.map((position, i) => {
-      const material = new T.MeshBasicMaterial({color:i===0 ? 0xe3efff : 0x83a6ed});
+      const material = new T.MeshStandardMaterial({color:i===0 ? 0xe3efff : 0x83a6ed, roughness:.35, metalness:.12});
       const mesh = new T.Mesh(geometry, material);
       mesh.position.copy(position);
       graph.add(mesh);
@@ -51,6 +55,8 @@ async function setup() {
       edges.push(edge);
       graph.add(new T.Line(edge, wire));
     }
+    const labels = [...figure.querySelectorAll<HTMLElement>('.node-labels span')];
+    const projected = new T.Vector3();
     const ray = new T.Raycaster();
     const pointer = new T.Vector2();
     const tilt = new T.Vector2();
@@ -77,6 +83,12 @@ async function setup() {
         node.material.color.setHex(i===selected ? 0xeeffff : 0x7499e5);
       });
       renderer.render(world,camera);
+      nodes.forEach((node,i) => {
+        node.getWorldPosition(projected).project(camera);
+        labels[i].style.left = (50 + projected.x*50) + '%';
+        labels[i].style.top = (50 - projected.y*50) + '%';
+        labels[i].classList.toggle('active', i===selected);
+      });
       frame = requestAnimationFrame(draw);
     };
     function update() {
@@ -88,7 +100,7 @@ async function setup() {
       if (!width || !height) return;
       renderer.setSize(width,height,false);
       camera.aspect = width/height;
-      camera.position.z = camera.aspect < 1.5 ? 10 : 8.7;
+      camera.position.z = camera.aspect < 1.5 ? 8.3 : 6.8;
       camera.updateProjectionMatrix();
     });
     const observer = new IntersectionObserver(([entry]) => {

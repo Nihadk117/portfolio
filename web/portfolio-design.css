@@ -37,3 +37,8 @@ h1,h2,h3 { font-family:'Geist Variable',system-ui,sans-serif; }
 }
 
 @media (max-width:470px) { body > header nav { flex-wrap:wrap; justify-content:flex-end; } }
+
+.node-labels { display:none; position:absolute; inset:0; pointer-events:none; }
+.scene-ready .node-labels { display:block; }
+.node-labels span { position:absolute; transform:translate(-50%,16px); padding:.15rem .25rem; white-space:nowrap; color:#d1e2ff; font-size:.66rem; font-weight:600; text-shadow:0 1px 5px #0b111e; }
+.node-labels .active { color:#fff; }

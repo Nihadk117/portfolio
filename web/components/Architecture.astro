@@ -5,6 +5,7 @@ import {architecture} from '../portfolio-details';
   <figcaption><strong>How the assistant works</strong><span>Explore the system</span></figcaption>
   <div class="scene">
     <canvas aria-hidden="true"></canvas>
+    <div class="node-labels" aria-hidden="true">{architecture.map(item => <span>{item.label}</span>)}</div>
     <ol class="scene-fallback" aria-label="Assistant request and evidence flow">
       <li>Portfolio &rarr; API</li><li>API &harr; Evidence and Gemma</li>
       <li>API &rarr; Traces</li><li>GitHub Actions &rarr; Evidence</li>
